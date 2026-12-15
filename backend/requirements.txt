@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+numpy
+pandas
+scipy
+yfinance
+sqlalchemy
+cachetools
+pytest
+pytest-cov
+httpx
+ruff
