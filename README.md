@@ -220,35 +220,30 @@ The market endpoints document the `.NS` suffix for Indian NSE listings.
 
 ## Deployment
 
-### Render backend
+### Vercel multi-service project
 
-Create a Render Web Service using the repository and set its **Root Directory**
-to `backend`.
+Import the repository into Vercel as one project and keep the repository root
+as the project root so Vercel can read the root `vercel.json`. The configuration
+defines two independently built services:
 
-- Build command: `pip install -r requirements.txt`
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Environment variable: `FRONTEND_ORIGIN=https://<your-vercel-domain>`
-- Runtime: Python 3.12
+- `backend`: FastAPI rooted at `backend`, publicly routed only through `/api/*`.
+- `frontend`: Next.js rooted at `frontend`, serving all remaining paths.
 
-The app currently stores SQLite at the fixed path `backend/risk_meter.db`.
-Render's default filesystem is ephemeral, so account and trade data may be lost
-when the service restarts or redeploys. This setup is suitable for a demo, not
-durable user data; persistent storage or a managed database and configurable
-database URL should be added before production use. The service also needs
-outbound access to Yahoo Finance for market data.
+The rewrite order is intentional: API requests reach FastAPI first; the
+catch-all then sends page requests to Next.js. The browser uses same-origin
+`/api/...` requests in production, so do not set `NEXT_PUBLIC_API_URL` for this
+deployment. During local development, the API client defaults to
+`http://localhost:8000`; you can override it with that variable if needed.
+Vercel service bindings are not needed: the frontend calls the public same-origin
+API route from the browser, and the backend has no internal service call.
 
-### Vercel frontend
-
-Import the repository into Vercel and set the **Root Directory** to `frontend`.
-Vercel detects the Next.js build and start commands automatically. Configure:
-
-```text
-NEXT_PUBLIC_API_URL=https://<your-render-service-domain>
-```
-
-Set Render's `FRONTEND_ORIGIN` to the exact deployed Vercel origin (scheme and
-host, without a trailing path). Redeploy both services after changing either
-origin.
+On Vercel the backend writes SQLite to `/tmp/sankat_meter.db` (or to an
+explicit `DATABASE_PATH`). This lets the function initialize its database, but
+Vercel temporary storage is ephemeral and isolated by function instance.
+SQLite-backed accounts and trades are therefore not durable or shared between
+instances. Treat this deployment as a demo only; use a managed database before
+relying on persistent accounts. The backend also needs outbound access to Yahoo
+Finance for market data.
 
 ## What I would improve next
 

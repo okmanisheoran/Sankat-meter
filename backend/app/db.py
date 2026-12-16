@@ -1,3 +1,4 @@
+import os
 from collections.abc import Generator
 from pathlib import Path
 
@@ -7,7 +8,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.models.base import Base
 
-_DATABASE_PATH = Path(__file__).resolve().parents[1] / "risk_meter.db"
+
+def _database_path() -> Path:
+    """Choose a configured, Vercel-temporary, or local SQLite database path."""
+    configured_path = os.getenv("DATABASE_PATH")
+    if configured_path:
+        return Path(configured_path)
+    if os.getenv("VERCEL") == "1":
+        return Path("/tmp/sankat_meter.db")
+    return Path(__file__).resolve().parents[1] / "risk_meter.db"
+
+
+_DATABASE_PATH = _database_path()
 engine = create_engine(
     f"sqlite:///{_DATABASE_PATH.as_posix()}",
     connect_args={"check_same_thread": False},
